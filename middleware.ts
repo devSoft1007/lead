@@ -27,7 +27,7 @@ export async function middleware(req: NextRequest) {
   } = await supabase.auth.getSession();
 
   // Define public routes that don't require authentication
-  const publicRoutes = ['/login', '/signup', '/logout', '/'];
+  const publicRoutes = ['/', '/signup', '/logout', '/'];
   const currentPath = req.nextUrl.pathname;
 
   // Check if the current route is public
@@ -44,11 +44,11 @@ export async function middleware(req: NextRequest) {
 
   // If user is not authenticated and trying to access a protected route
   if (!session && !isPublicRoute) {
-    return NextResponse.redirect(new URL('/login', req.url));
+    return NextResponse.redirect(new URL('/', req.url));
   }
 
   // If user is authenticated and trying to access login or signup, redirect to dashboard
-  if (session && (currentPath === '/login' || currentPath === '/signup')) {
+  if (session && (currentPath === '/' || currentPath === '/signup')) {
     return NextResponse.redirect(new URL('/dashboard', req.url));
   }
 

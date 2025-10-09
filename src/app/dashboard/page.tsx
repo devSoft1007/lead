@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react';
 import { useAuthGuard } from '../../lib/useAuthGuard';
-import { logout } from '../../lib/auth';
 import { fetchLeads, createLead, updateLead, deleteLead } from '../../lib/leadsApi';
 import { Lead, CreateLeadData } from '../../types/leads';
 
@@ -23,10 +22,6 @@ export default function DashboardPage() {
     status: 'new',
     notes: '',
   });
-
-  const handleLogout = async () => {
-    await logout();
-  };
 
   const loadLeads = async () => {
     try {
@@ -135,12 +130,6 @@ export default function DashboardPage() {
               className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               {showForm ? 'Cancel' : 'Add New Lead'}
-            </button>
-            <button
-              onClick={handleLogout}
-              className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500"
-            >
-              Logout
             </button>
           </div>
         </div>

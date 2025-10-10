@@ -1,36 +1,43 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { supabase } from '../lib/supabaseClient';
-import { User } from '@supabase/supabase-js';
+
+interface DemoUser {
+  id: string;
+  email: string;
+}
 
 export function useAuthGuard() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<DemoUser | null>(null);
 
   useEffect(() => {
-    // Check initial session
-    supabase.auth.getSession().then(({ data }) => {
-      if (!data.session) {
+    // Check for demo session in sessionStorage
+    const checkSession = () => {
+      try {
+        const sessionData = sessionStorage.getItem('demo-session');
+        
+        if (!sessionData) {
+          router.replace('/login');
+          setLoading(false);
+          return;
+        }
+        
+        const session = JSON.parse(sessionData);
+        if (session.user) {
+          setUser(session.user);
+        } else {
+          router.replace('/login');
+        }
+      } catch (error) {
+        console.error('Error checking session:', error);
         router.replace('/login');
-      } else {
-        setUser(data.session.user);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
-    });
-
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) {
-        router.replace('/login');
-      } else {
-        setUser(session.user);
-      }
-    });
-
-    return () => {
-      subscription.unsubscribe();
     };
+
+    checkSession();
   }, [router]);
 
   return { user, loading };

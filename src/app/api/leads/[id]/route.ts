@@ -1,34 +1,12 @@
-import { createServerClient } from '@supabase/ssr';
-import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
+import { Lead } from '@/types/leads';
+
+// In-memory storage for demo purposes (shared with route.ts)
+// In a real app, this would be in a database
+let demoLeads: Lead[] = [];
 
 export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
   try {
-    const cookieStore = await cookies();
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() {
-            return cookieStore.getAll();
-          },
-          setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value, options }) => {
-              cookieStore.set(name, value, options);
-            });
-          },
-        },
-      }
-    );
-
-    // Get user session (already verified by middleware)
-    const { data: { session } } = await supabase.auth.getSession();
-    
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
     const body = await request.json();
     const { name, email, phone, company, status, notes } = body;
     const leadId = params.id;
@@ -38,32 +16,28 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
       return NextResponse.json({ error: 'Name and email are required' }, { status: 400 });
     }
 
-    // Update lead (only if it belongs to the authenticated user)
-    const { data: lead, error } = await supabase
-      .from('leads')
-      .update({
-        name,
-        email,
-        phone,
-        company,
-        status,
-        notes,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', leadId)
-      .eq('user_id', session.user.id)
-      .select()
-      .single();
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+    // Find and update the lead
+    const leadIndex = demoLeads.findIndex(lead => lead.id === leadId);
+    
+    if (leadIndex === -1) {
+      return NextResponse.json({ error: 'Lead not found' }, { status: 404 });
     }
 
-    if (!lead) {
-      return NextResponse.json({ error: 'Lead not found or unauthorized' }, { status: 404 });
-    }
+    // Update the lead
+    const updatedLead: Lead = {
+      ...demoLeads[leadIndex],
+      name,
+      email,
+      phone: phone || null,
+      company: company || null,
+      status,
+      notes: notes || null,
+      updated_at: new Date().toISOString(),
+    };
 
-    return NextResponse.json({ lead });
+    demoLeads[leadIndex] = updatedLead;
+
+    return NextResponse.json({ lead: updatedLead });
   } catch {
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
@@ -71,43 +45,17 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
 
 export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
   try {
-    const cookieStore = await cookies();
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() {
-            return cookieStore.getAll();
-          },
-          setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value, options }) => {
-              cookieStore.set(name, value, options);
-            });
-          },
-        },
-      }
-    );
-
-    // Get user session (already verified by middleware)
-    const { data: { session } } = await supabase.auth.getSession();
-    
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
     const leadId = params.id;
 
-    // Delete lead (only if it belongs to the authenticated user)
-    const { error } = await supabase
-      .from('leads')
-      .delete()
-      .eq('id', leadId)
-      .eq('user_id', session.user.id);
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+    // Find the lead
+    const leadIndex = demoLeads.findIndex(lead => lead.id === leadId);
+    
+    if (leadIndex === -1) {
+      return NextResponse.json({ error: 'Lead not found' }, { status: 404 });
     }
+
+    // Remove the lead
+    demoLeads.splice(leadIndex, 1);
 
     return NextResponse.json({ message: 'Lead deleted successfully' });
   } catch {

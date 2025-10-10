@@ -1,46 +1,14 @@
-import { createServerClient } from '@supabase/ssr';
-import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
+import { Lead } from '@/types/leads';
+
+// Helper function to get leads from sessionStorage (client-side only)
+// For demo purposes, we'll store leads in memory on the server
+let demoLeads: Lead[] = [];
 
 export async function GET() {
   try {
-    const cookieStore = await cookies();
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() {
-            return cookieStore.getAll();
-          },
-          setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value, options }) => {
-              cookieStore.set(name, value, options);
-            });
-          },
-        },
-      }
-    );
-
-    // Get user session (already verified by middleware)
-    const { data: { session } } = await supabase.auth.getSession();
-    
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    // Fetch leads for the authenticated user
-    const { data: leads, error } = await supabase
-      .from('leads')
-      .select('*')
-      .eq('user_id', session.user.id)
-      .order('created_at', { ascending: false });
-
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
-
-    return NextResponse.json({ leads });
+    // Return demo leads
+    return NextResponse.json({ leads: demoLeads });
   } catch {
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }
@@ -48,31 +16,6 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const cookieStore = await cookies();
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll() {
-            return cookieStore.getAll();
-          },
-          setAll(cookiesToSet) {
-            cookiesToSet.forEach(({ name, value, options }) => {
-              cookieStore.set(name, value, options);
-            });
-          },
-        },
-      }
-    );
-
-    // Get user session (already verified by middleware)
-    const { data: { session } } = await supabase.auth.getSession();
-    
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
     const body = await request.json();
     const { name, email, phone, company, status, notes } = body;
 
@@ -81,26 +24,24 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Name and email are required' }, { status: 400 });
     }
 
-    // Insert new lead
-    const { data: lead, error } = await supabase
-      .from('leads')
-      .insert({
-        name,
-        email,
-        phone,
-        company,
-        status: status || 'new',
-        notes,
-        user_id: session.user.id,
-      })
-      .select()
-      .single();
+    // Create new lead with demo data
+    const newLead: Lead = {
+      id: `lead-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      name,
+      email,
+      phone: phone || null,
+      company: company || null,
+      status: status || 'new',
+      notes: notes || null,
+      user_id: 'demo-user',
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
+    // Add to demo leads array
+    demoLeads.push(newLead);
 
-    return NextResponse.json({ lead }, { status: 201 });
+    return NextResponse.json({ lead: newLead });
   } catch {
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
   }

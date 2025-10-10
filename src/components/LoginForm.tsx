@@ -29,6 +29,16 @@ export default function LoginForm() {
   return (
     <div className="w-xl max-w-3xl mt-8 p-6 bg-white rounded-lg shadow-md">
       <h1 className="text-2xl font-bold mb-6 text-center">Login</h1>
+      
+      {/* Demo Credentials Info */}
+      <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-md">
+        <p className="text-sm font-semibold text-blue-800 mb-2">Demo Credentials:</p>
+        <div className="text-sm text-blue-700 space-y-1">
+          <p><span className="font-medium">Email:</span> demo@example.com</p>
+          <p><span className="font-medium">Password:</span> demo123</p>
+        </div>
+      </div>
+      
       <form onSubmit={handleLogin} className="space-y-4">
         <div>
           <label htmlFor="email" className="block text-sm font-medium text-gray-700">

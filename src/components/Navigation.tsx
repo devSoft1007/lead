@@ -3,12 +3,15 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import { supabase } from '../lib/supabaseClient';
 import { logout } from '../lib/auth';
-import { User } from '@supabase/supabase-js';
+
+interface DemoUser {
+  id: string;
+  email: string;
+}
 
 export default function Navigation() {
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<DemoUser | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const pathname = usePathname();
@@ -16,6 +19,7 @@ export default function Navigation() {
   const handleLogout = async () => {
     try {
       await logout();
+      setUser(null);
       router.push('/');
     } catch (error) {
       console.error('Logout error:', error);
@@ -23,22 +27,25 @@ export default function Navigation() {
   };
 
   useEffect(() => {
-    // Get initial session
-    const getInitialSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      setUser(session?.user ?? null);
-      setLoading(false);
+    // Get initial session from sessionStorage
+    const getInitialSession = () => {
+      try {
+        const sessionData = sessionStorage.getItem('demo-session');
+        if (sessionData) {
+          const session = JSON.parse(sessionData);
+          setUser(session.user ?? null);
+        } else {
+          setUser(null);
+        }
+      } catch (error) {
+        console.error('Error reading session:', error);
+        setUser(null);
+      } finally {
+        setLoading(false);
+      }
     };
 
     getInitialSession();
-
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-      setLoading(false);
-    });
-
-    return () => subscription.unsubscribe();
   }, []);
 
   // Don't render anything while loading

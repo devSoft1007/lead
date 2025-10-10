@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Lead } from '@/types/leads';
 
-// Helper function to get leads from sessionStorage (client-side only)
 // For demo purposes, we'll store leads in memory on the server
-let demoLeads: Lead[] = [];
+// Note: This will reset when the server restarts
+const demoLeads: Lead[] = [];
 
 export async function GET() {
   try {

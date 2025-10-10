@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { Lead } from '@/types/leads';
 
-// In-memory storage for demo purposes (shared with route.ts)
-// In a real app, this would be in a database
-let demoLeads: Lead[] = [];
+// In-memory storage for demo purposes
+// Note: This will reset when the server restarts
+const demoLeads: Lead[] = [];
 
-export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const body = await request.json();
     const { name, email, phone, company, status, notes } = body;
-    const leadId = params.id;
+    const { id: leadId } = await params;
 
     // Validate required fields
     if (!name || !email) {
@@ -43,9 +43,9 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const leadId = params.id;
+    const { id: leadId } = await params;
 
     // Find the lead
     const leadIndex = demoLeads.findIndex(lead => lead.id === leadId);
